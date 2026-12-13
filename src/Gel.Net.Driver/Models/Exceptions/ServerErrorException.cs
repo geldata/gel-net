@@ -87,12 +87,27 @@ public sealed class ServerErrorException : GelException
         => ErrorResponse.ErrorCode;
 
     /// <summary>
-    ///     Prettifies the error if it was a result of a bad query string; otherwise formats it.
+    ///     Formats the error, followed by its details and hint when the server supplied them.
+    ///     If the error was a result of a bad query string and the server reported the position
+    ///     of the error within it, the relevant part of the query is pretty-printed in between.
     /// </summary>
     /// <returns></returns>
-    public override string ToString() => Prettify() ?? $"{ErrorResponse.ErrorCode}: {ErrorResponse.Message}";
+    public override string ToString()
+    {
+        var errorMessage = new StringBuilder($"{ErrorResponse.ErrorCode}: {ErrorResponse.Message}");
 
-    private string? Prettify()
+        AppendSourceSpan(errorMessage);
+        AppendField(errorMessage, "Details", Details);
+        AppendField(errorMessage, "Hint", Hint);
+
+        return errorMessage.ToString();
+    }
+
+    /// <summary>
+    ///     Appends the pretty-printed source span of the error within <see cref="Query" />;
+    ///     appends nothing if there is no query or the server didn't report the position.
+    /// </summary>
+    private void AppendSourceSpan(StringBuilder errorMessage)
     {
         if (Query is null ||
             !ErrorResponse.TryGetAttribute(ERROR_LINE_START, out var lineStart) ||
@@ -100,16 +115,16 @@ public sealed class ServerErrorException : GelException
             !ErrorResponse.TryGetAttribute(ERROR_UTF16COLUMN_START, out var columnStart) ||
             !ErrorResponse.TryGetAttribute(ERROR_UTF16COLUMN_END, out var columnEnd))
         {
-            return null;
+            return;
         }
 
         var lines = Query.Split("\n");
 
         var lineNoWidth = lineEnd.ToString().Length;
 
-        var errorMessage = $"{ErrorResponse.ErrorCode}: {ErrorResponse.Message}\n";
+        errorMessage.Append('\n');
 
-        errorMessage += "|".PadLeft(lineNoWidth + 3) + "\n";
+        errorMessage.Append("|".PadLeft(lineNoWidth + 3) + "\n");
 
         var lineStartInt = lineStart.ToInt();
         var lineEndInt = lineEnd.ToInt();
@@ -121,13 +136,24 @@ public sealed class ServerErrorException : GelException
             var line = lines[i - 1];
             var start = i == lineStartInt ? colStartInt : 0;
             var end = i == lineEndInt ? colEndInt : line.Length;
-            errorMessage += $" {i.ToString().PadLeft(lineNoWidth)} | {line}\n";
-            errorMessage += $"{"|".PadLeft(lineNoWidth + 3)} {"".PadLeft(end - start, '^').PadLeft(end)}\n";
+            errorMessage.Append($" {i.ToString().PadLeft(lineNoWidth)} | {line}\n");
+            errorMessage.Append($"{"|".PadLeft(lineNoWidth + 3)} {"".PadLeft(end - start, '^').PadLeft(end)}\n");
         }
+    }
 
-        if (Hint is not null)
-            errorMessage += $"Hint: {Hint}";
+    /// <summary>
+    ///     Appends <paramref name="name" /> and <paramref name="value" /> on a new line;
+    ///     appends nothing if <paramref name="value" /> is null.
+    /// </summary>
+    private static void AppendField(StringBuilder errorMessage, string name, string? value)
+    {
+        if (value is null)
+            return;
 
-        return errorMessage;
+        // the source span block already ends with a line break
+        if (errorMessage.Length > 0 && errorMessage[^1] != '\n')
+            errorMessage.Append('\n');
+
+        errorMessage.Append($"{name}: {value}");
     }
 }
