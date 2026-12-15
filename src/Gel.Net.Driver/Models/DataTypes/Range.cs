@@ -6,7 +6,7 @@ namespace Gel.DataTypes;
 ///     Represents the <see href="https://www.geldata.com/docs/stdlib/range">Range</see> type in Gel.
 /// </summary>
 /// <typeparam name="T">The inner type of the range.</typeparam>
-public readonly struct Range<T>
+public readonly struct Range<T> : IEquatable<Range<T>>
     where T : struct
 {
     /// <summary>
@@ -60,20 +60,43 @@ public readonly struct Range<T>
 
     /// <inheritdoc />
     public override bool Equals([NotNullWhen(true)] object? obj)
-    {
-        if (obj is not Range<T> rng)
-            return false;
+        => obj is Range<T> rng && Equals(rng);
 
+    /// <inheritdoc />
+    public bool Equals(Range<T> rng)
+    {
         // Since empty ranges contain no values, they are all considered to be
         // equal to each other (as long as the types are compatible):
         if (rng.IsEmpty && IsEmpty)
             return true;
 
-        return rng.Lower.Equals(Lower) && rng.Upper.Equals(Upper);
+        // An empty range is never equal to a non-empty one, even if their bounds match.
+        // IsEmpty is only ever assigned by the constructor, so this also covers
+        // default(Range<T>): it never runs the constructor, leaving IsEmpty false, which
+        // makes it the unbounded range rather than Range<T>.Empty().
+        if (rng.IsEmpty || IsEmpty)
+            return false;
+
+        return rng.IncludeLower == IncludeLower
+               && rng.IncludeUpper == IncludeUpper
+               && EqualityComparer<T?>.Default.Equals(rng.Lower, Lower)
+               && EqualityComparer<T?>.Default.Equals(rng.Upper, Upper);
     }
 
     /// <inheritdoc />
-    public override int GetHashCode() => base.GetHashCode();
+    public override int GetHashCode()
+    {
+        // All empty ranges are equal, so they must share a hash code regardless of their bounds.
+        if (IsEmpty)
+            return 0;
+
+        var hash = new HashCode();
+        hash.Add(Lower);
+        hash.Add(Upper);
+        hash.Add(IncludeLower);
+        hash.Add(IncludeUpper);
+        return hash.ToHashCode();
+    }
 
     /// <inheritdoc />
     public static bool operator ==(Range<T> left, Range<T> right) => left.Equals(right);
