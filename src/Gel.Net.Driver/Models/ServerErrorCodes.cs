@@ -36,6 +36,7 @@ public enum ServerErrorCodes : uint
     CapabilityError = 0x_03_04_00_00,
     UnsupportedCapabilityError = 0x_03_04_01_00,
     DisabledCapabilityError = 0x_03_04_02_00,
+    UnsafeIsolationLevelError = 0x_03_04_03_00,
 
     #endregion
 
@@ -60,6 +61,7 @@ public enum ServerErrorCodes : uint
     UnknownUserError = 0x_04_03_00_04,
     UnknownDatabaseError = 0x_04_03_00_05,
     UnknownParameterError = 0x_04_03_00_06,
+    DeprecatedScopingError = 0x_04_03_00_07,
 
     SchemaError = 0x_04_04_00_00,
 
@@ -88,6 +90,7 @@ public enum ServerErrorCodes : uint
     DuplicateFunctionDefinitionError = 0x_04_05_02_08,
     DuplicateConstraintDefinitionError = 0x_04_05_02_09,
     DuplicateCastDefinitionError = 0x_04_05_02_0A,
+    DuplicateMigrationError = 0x_04_05_02_0B,
 
     #endregion
 
@@ -112,6 +115,7 @@ public enum ServerErrorCodes : uint
     DivisionByZeroError = 0x_05_01_00_01,
     NumericOutOfRangeError = 0x_05_01_00_02,
     AccessPolicyError = 0x_05_01_00_03,
+    QueryAssertionError = 0x_05_01_00_04,
 
     IntegrityError = 0x_05_02_00_00,
     ConstraintViolationError = 0x_05_02_00_01,
@@ -122,6 +126,9 @@ public enum ServerErrorCodes : uint
     [ShouldRetry] TransactionConflictError = 0x_05_03_01_00,
     [ShouldRetry] TransactionSerializationError = 0x_05_03_01_01,
     [ShouldRetry] TransactionDeadlockError = 0x_05_03_01_02,
+    [ShouldRetry] QueryCacheInvalidationError = 0x_05_03_01_03,
+
+    WatchError = 0x_05_04_00_00,
 
     #endregion
 
@@ -143,6 +150,9 @@ public enum ServerErrorCodes : uint
 
     AvailabilityError = 0x_08_00_00_00,
     [ShouldRetry] BackendUnavailableError = 0x_08_00_00_01,
+    [ShouldReconnect, ShouldRetry] ServerOfflineError = 0x_08_00_00_02,
+    [ShouldReconnect, ShouldRetry] UnknownTenantError = 0x_08_00_00_03,
+    ServerBlockedError = 0x_08_00_00_04,
 
     #endregion
 
@@ -159,6 +169,9 @@ public enum ServerErrorCodes : uint
     LogMessage = 0x_F0_00_00_00,
 
     WarningMessage = 0x_F0_01_00_00,
+
+    StatusMessage = 0x_F0_02_00_00,
+    MigrationStatusMessage = 0x_F0_02_00_01,
 
     #endregion
 }
